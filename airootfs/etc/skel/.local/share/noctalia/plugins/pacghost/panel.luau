@@ -1069,7 +1069,7 @@ local function configListRows()
         local tags = {}
         table.insert(tags, ui.label({ text = "." .. entry.kind, fontSize = 10, color = "on_surface_variant" }))
         if entry.identical == true then
-            table.insert(tags, ui.label({ text = tr("config_identical"), fontSize = 10, color = "warning" }))
+            table.insert(tags, ui.label({ text = tr("config_identical"), fontSize = 10, color = "tertiary" }))
         end
         if entry.readable ~= true then
             table.insert(tags, ui.glyph({ name = "lock", size = 11, color = "on_surface_variant" }))
@@ -1346,15 +1346,15 @@ local function extras()
 
     if snapshot.rebootRecommended == true then
         table.insert(lines, ui.row({ key = "reboot", gap = 6, align = "center" }, {
-            ui.glyph({ name = "alert-triangle", size = 13, color = "warning" }),
-            ui.label({ text = tr("reboot_recommended"), fontSize = 12, color = "warning", flexGrow = 1 }),
+            ui.glyph({ name = "alert-triangle", size = 13, color = "tertiary" }),
+            ui.label({ text = tr("reboot_recommended"), fontSize = 12, color = "tertiary", flexGrow = 1 }),
         }))
     end
 
     local configCount = tonumber(snapshot.configCount) or 0
     if configReviewEnabled() and configCount > 0 then
         table.insert(lines, ui.row({ key = "config-review", gap = 6, align = "center" }, {
-            ui.glyph({ name = "file-diff", size = 13, color = "warning" }),
+            ui.glyph({ name = "file-diff", size = 13, color = "tertiary" }),
             ui.label({
                 text = noctalia.trp("config_pending", configCount, { count = configCount }),
                 fontSize = 12,

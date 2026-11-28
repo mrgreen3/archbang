@@ -87,8 +87,12 @@ a grey ghost means up to date, a pacman means updates are waiting.
 - Launcher: type "arch" for update commands.
 
 Updates run in a terminal by default (sudo). Background mode asks for
-your password via polkit. AUR and Flatpak checks are off. A network
-connection is needed to check for updates.
+your password via polkit. A network connection is needed to check for
+updates.
+
+AUR: if you install yay or paru, AUR updates show up automatically.
+Run those in the terminal (the default) so you can review each PKGBUILD;
+background mode skips the review. Flatpak checks are off.
 
 ---
 

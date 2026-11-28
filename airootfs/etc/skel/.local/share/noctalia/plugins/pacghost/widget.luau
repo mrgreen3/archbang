@@ -90,7 +90,8 @@ local function statusLabel()
 end
 
 local function render()
-    barWidget.setGlyph(pending() and (noctalia.getConfig("glyph") or "pacman") or (noctalia.getConfig("idle_glyph") or "ghost"))
+    local active = pending() or (snapshot ~= nil and snapshot.phase == "running")
+    barWidget.setGlyph(active and (noctalia.getConfig("glyph") or "pacman") or (noctalia.getConfig("idle_glyph") or "ghost"))
 
     local phase = snapshot ~= nil and snapshot.phase or "idle"
     local reboot = snapshot ~= nil and snapshot.rebootRecommended == true
@@ -99,11 +100,11 @@ local function render()
     elseif phase == "checking" or phase == "running" then
         barWidget.setGlyphColor("secondary")
     elseif reboot then
-        barWidget.setGlyphColor("warning")
+        barWidget.setGlyphColor("tertiary")
     elseif pending() then
         barWidget.setGlyphColor("primary")
     elseif configPending() then
-        barWidget.setGlyphColor("warning")
+        barWidget.setGlyphColor("tertiary")
     else
         barWidget.setGlyphColor("on_surface_variant")
     end

@@ -1,7 +1,7 @@
 # Pacghost
 
 Fork of [yuuto/arch-updater](https://noctalia.dev/plugins/arch-updater) (MIT) for Noctalia v5.
-Changes: pacman icon when updates are pending, ghost when up to date (`idle_glyph` setting); count and .pacnew badge hidden by default; ghost greyed when up to date. Original README follows.
+Changes: pacman icon when updates are pending, ghost when up to date (`idle_glyph` setting); count and .pacnew badge hidden by default; ghost greyed when up to date; pacman while an update runs; "warning" colour (unknown in noctalia 5.6) replaced with "tertiary". Original README follows.
 
 # Arch Updater
 
