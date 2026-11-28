@@ -87,6 +87,14 @@ global  = true
 command = "printf 'Keybinds\\n'"
 exec    = "mousepad ~/Documents/Keybindings"
 
+[shell.launcher.dmenu.entry.support]
+label   = "Support ArchBang"
+prefix  = "support"
+glyph   = "heart"
+global  = true
+command = "printf 'Support ArchBang\\n'"
+exec    = "mousepad ~/Documents/Donations"
+
 [hooks]
 colors_changed = "/home/live/Scripts/noctalia-theme-sync"
 
