@@ -84,6 +84,7 @@ openssh
 arch-install-scripts
 curl
 pacman-contrib
+fakeroot
 fzf
 eza
 jq
