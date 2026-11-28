@@ -77,6 +77,21 @@ Install:  sudo pacman -S <package-name>
 
 ---
 
+UPDATES (PACGHOST)
+
+The icon at the left of the bar's right-hand group shows update status:
+a grey ghost means up to date, a pacman means updates are waiting.
+
+- Left click: open the updates panel (package list, versions, update).
+- Right click: check for updates now.
+- Launcher: type "arch" for update commands.
+
+Updates run in a terminal by default (sudo). Background mode asks for
+your password via polkit. AUR and Flatpak checks are off. A network
+connection is needed to check for updates.
+
+---
+
 OPENCODE (AI CODING AGENT)
 
 OpenCode is an AI coding assistant, launched from the launcher

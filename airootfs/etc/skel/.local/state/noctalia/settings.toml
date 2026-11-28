@@ -1,2 +1,9 @@
 [wallpaper.default]
 path = "/home/live/Backgrounds/winter-gold.jpg"
+
+[plugin_settings."mrgreen/pacghost"]
+aur_helper = "off"
+flatpak_enabled = false
+
+[plugins]
+enabled = [ "mrgreen/pacghost" ]

@@ -108,7 +108,10 @@ capsule          = false
 
 start  = ["app_launcher", "workspaces"]
 center = ["clock"]
-end    = ["tray", "network", "battery", "session"]
+end    = ["updates", "tray", "network", "battery", "session"]
+
+[widget.updates]
+type = "mrgreen/pacghost:widget"
 
 [widget.app_launcher]
 type = "custom_button"
