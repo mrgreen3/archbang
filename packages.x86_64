@@ -3,6 +3,9 @@ pipewire
 pipewire-pulse
 wireplumber
 sound-theme-freedesktop
+sof-firmware
+alsa-ucm-conf
+alsa-utils
 
 ## === ARCHIVE TOOLS ===
 zip
@@ -65,6 +68,9 @@ ntfs-3g
 networkmanager
 ufw
 usb_modeswitch
+wireless-regdb
+bluez
+bluez-utils
 # Will not ship broadcom-wl-dkms in the live ISO...for now....
 #broadcom-wl-dkms
 
