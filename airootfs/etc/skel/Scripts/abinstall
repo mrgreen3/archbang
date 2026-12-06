@@ -977,14 +977,9 @@ configure_mkinitcpio(){
     print_title "Configuring mkinitcpio"
     print_info "Setting up initramfs hooks based on your system configuration."
 
-    MKINITCPIO_HOOKS="base systemd autodetect microcode modconf kms keyboard sd-vconsole block filesystems fsck"
-
-    # Update mkinitcpio.conf with hooks
-    arch_chroot "sed -i -E 's|^HOOKS=.*|HOOKS=(${MKINITCPIO_HOOKS})|' /etc/mkinitcpio.conf"
-
-    # Comment out xz compression and compression options to use zstd default for installed system
-    arch_chroot "sed -i 's/^COMPRESSION=\"xz\"/#COMPRESSION=\"xz\"/' /etc/mkinitcpio.conf"
-    arch_chroot "sed -i 's/^COMPRESSION_OPTIONS=/#COMPRESSION_OPTIONS=/' /etc/mkinitcpio.conf"
+    mkdir -p "${MNT}/etc/mkinitcpio.conf.d"
+    echo 'HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block filesystems fsck)' \
+      > "${MNT}/etc/mkinitcpio.conf.d/archbang.conf"
 
     # Rebuild initramfs
     arch_chroot "mkinitcpio -p linux"
