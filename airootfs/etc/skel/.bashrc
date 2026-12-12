@@ -1,5 +1,5 @@
-# add vim as default editor
-export EDITOR=vim
+# add nano as default editor
+export EDITOR=nano
 export TERMINAL=foot
 export BROWSER=firefox
 
