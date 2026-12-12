@@ -1,5 +1,5 @@
 # noctalia-greeter admin config, installed to /var/lib/noctalia-greeter/greeter.toml
-# by abinstall. Palette baked from archbang-xmas.png (vibrant, dark).
+# by abinstall. Palette baked from ArchBang-Xmas (dark).
 
 [appearance]
 hide_logo = true
@@ -12,19 +12,19 @@ path = "/usr/share/backgrounds/archbang/current"
 fill_mode = "crop"
 
 [appearance.palette]
-primary = "#e76471"
-on_primary = "#25181a"
-secondary = "#e48b4e"
-on_secondary = "#25181a"
-tertiary = "#8366cc"
-on_tertiary = "#100607"
-error = "#de293a"
-on_error = "#fff9fa"
-surface = "#291416"
-on_surface = "#f3f2f2"
-surface_variant = "#371b1d"
-on_surface_variant = "#b6afaf"
-outline = "#756163"
-shadow = "#291416"
-hover = "#8366cc"
-on_hover = "#100607"
+primary = "#e0293a"
+on_primary = "#ffffff"
+secondary = "#d9dce6"
+on_secondary = "#10151f"
+tertiary = "#7aa2f7"
+on_tertiary = "#10151f"
+error = "#d9dce6"
+on_error = "#10151f"
+surface = "#10151f"
+on_surface = "#d9dce6"
+surface_variant = "#1a2130"
+on_surface_variant = "#8a92a8"
+outline = "#3a4358"
+shadow = "#07090e"
+hover = "#3a1a24"
+on_hover = "#ffffff"

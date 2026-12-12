@@ -20,12 +20,10 @@ open_near_click_control_center = true
 corner_radius_scale = 0.25
 setup_wizard_enabled = false
 
-# Palette comes from the wallpaper (default is "builtin"): when the wallpaper
-# changes (picker, shuffle/rotation) the palette re-derives and the
-# colors_changed hook re-renders mango colors + greetd theme.
+# Xmas edition: fixed palette; wallpaper changes do not recolour.
 [theme]
-source = "wallpaper"
-wallpaper_scheme = "vibrant"
+source = "custom"
+custom_palette = "ArchBang-Xmas"
 
 [notification]
 background_opacity = 0.7
@@ -87,9 +85,6 @@ global  = true
 command = "printf 'Keybinds\\n'"
 exec    = "mousepad ~/Documents/Keybindings"
 
-[hooks]
-colors_changed = "/home/live/Scripts/noctalia-theme-sync"
-
 [bar.default]
 position         = "top"
 thickness        = 24
@@ -146,3 +141,12 @@ enabled = true
 [theme.templates]
 enable_builtin_templates = true
 builtin_ids = ["gtk3", "gtk4"]
+
+[theme.templates.user.mango]
+input_path = "/home/live/.config/noctalia/templates/mango-colors.conf"
+output_path = "/tmp/archbang-mango-colors.conf"
+post_hook = "/home/live/Scripts/apply-mango-colors"
+
+[theme.templates.user.foot]
+input_path = "/home/live/.config/noctalia/templates/foot"
+output_path = "/home/live/.config/foot/themes/noctalia"
