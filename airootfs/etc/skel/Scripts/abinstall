@@ -835,7 +835,7 @@ install_archbang(){
   # (noctalia manages wallpapers live from ~/Backgrounds; this just seeds
   # the login background), before /etc/skel is deleted
   # later in this function.
-  WALLPAPER_NAME="winter-gold.jpg"
+  WALLPAPER_NAME="archbang-xmas.png"
   if [[ -f "${MNT}/etc/skel/Backgrounds/${WALLPAPER_NAME}" ]]; then
     mkdir -p "${MNT}/usr/share/backgrounds/archbang"
     cp -a "${MNT}/etc/skel/Backgrounds/${WALLPAPER_NAME}" "${MNT}/usr/share/backgrounds/archbang/current"
