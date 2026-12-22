@@ -77,7 +77,7 @@ prefix  = "guide"
 glyph   = "book"
 global  = true
 command = "printf 'Guide\\n'"
-exec    = "mousepad ~/Documents/Guide"
+exec    = "l3afpad ~/Documents/Guide"
 
 [shell.launcher.dmenu.entry.keybinds]
 label   = "Keybinds"
@@ -85,7 +85,7 @@ prefix  = "keybinds"
 glyph   = "keyboard"
 global  = true
 command = "printf 'Keybinds\\n'"
-exec    = "mousepad ~/Documents/Keybindings"
+exec    = "l3afpad ~/Documents/Keybindings"
 
 [hooks]
 colors_changed = "/home/live/Scripts/noctalia-theme-sync"
@@ -145,4 +145,4 @@ enabled = true
 
 [theme.templates]
 enable_builtin_templates = true
-builtin_ids = ["gtk3", "gtk4"]
+builtin_ids = ["gtk3", "gtk4", "luciole"]

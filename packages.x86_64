@@ -33,15 +33,13 @@ greetd
 noctalia-greeter
 
 ## === FILE MANAGER & UTILITIES ===
-thunar
-thunar-volman
-tumbler
+luciole
 gvfs
 udisks2
+libnotify
 
 ## === TEXT EDITORS ===
-mousepad
-gspell
+l3afpad
 
 ## === THEMES & FONTS ===
 adw-gtk-theme
