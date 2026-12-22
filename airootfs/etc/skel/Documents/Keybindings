@@ -40,11 +40,14 @@ Super + o               Toggle Overlay
 FOCUS & MOVEMENT
 ───────────────────────
 
-Super + Tab             Next Window
+Super + Tab             Overview
+Alt + Tab               Next Window
 Super + Ctrl + ←/→/↑/↓   Focus Direction
 Super + Shift + ←/→/↑/↓  Swap Window Direction
 Ctrl + Shift + ←/→/↑/↓   Move Window (50px)
 Alt + Shift + ←/→/↑/↓    Resize Window (50px)
+Super + Left Drag       Move Window (mouse)
+Super + Right Drag      Resize Window (mouse)
 
 
 WORKSPACES
@@ -53,7 +56,9 @@ WORKSPACES
 Super + [1-9]           Switch to Workspace
 Super + Shift + [1-9]   Send Window to Workspace
 Super + Left/Right      Previous/Next Workspace
-Ctrl + Left/Right       Move with Window to Prev/Next
+Ctrl + Left/Right       Previous/Next Workspace with Windows
+Super + Scroll Up/Down  Previous/Next Workspace with Windows
+Super + Ctrl + Shift + Left/Right  Send Window to Prev/Next Workspace
 
 
 LAYOUT

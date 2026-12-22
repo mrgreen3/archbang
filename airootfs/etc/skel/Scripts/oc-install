@@ -26,12 +26,12 @@ fi
 if ! have_net; then
   notify -u critical "OpenCode" \
 "opencode isn't installed and there's no network to install it.
-Once online, run:  sudo pacman -S opencode"
+Connect, then launch OpenCode again."
   clear
   printf '\n'
   printf '  ⚠ opencode is not installed and there is no network connection.\n'
-  printf '    Once you are online, install it with:\n'
-  printf '      sudo pacman -S opencode\n'
+  printf '    Connect to a network, then launch OpenCode again and it will\n'
+  printf '    install itself.\n'
   printf '\nPress Enter to close… '
   read -r _
   exit 1
@@ -39,11 +39,17 @@ fi
 
 printf '\n'
 printf '  ~ opencode is not part of ArchBang — installing it now via pacman\n'
-printf '    (~170 MB download). This only happens on first launch.\n'
+printf '    (~105 MB download). This only happens on first launch.\n'
 printf '\n'
 
-
-sudo pacman -Syu --needed opencode
+if [[ -d /run/archiso ]]; then
+  # Live session: refresh the package databases and install opencode only.
+  # A full -Syu here would upgrade the whole RAM-backed system and could
+  # replace the running kernel's modules, breaking later driver loads.
+  sudo pacman -Sy --needed opencode
+else
+  sudo pacman -Syu --needed opencode
+fi
 
 if ! command -v opencode >/dev/null 2>&1; then
   notify -u critical "OpenCode" "Install failed. See the terminal for details."

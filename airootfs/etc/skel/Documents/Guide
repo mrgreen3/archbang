@@ -62,11 +62,13 @@ wallpaper or colour scheme, use the greeter sync option in Noctalia's settings.
 
 INITIALIZE PACMAN
 
-pacman will not work until keys are initialized:
+The installer sets up pacman's keyring, so pacman works straight after
+install. If package installs ever fail with signature or key errors, run:
 
 fix-keys
 
-This creates keys, refreshes the package cache, and updates archlinux-keyring.
+This recreates the keys, refreshes the package cache, and updates
+archlinux-keyring.
 
 ---
 
@@ -82,12 +84,14 @@ OPENCODE (AI CODING AGENT)
 OpenCode is an AI coding assistant, launched from the launcher
 (Super+Space > Apps > oc-install).
 It is NOT included on the ISO image. On first launch, if you are online, the
-launcher installs it automatically (sudo pacman -S opencode). It is about a
-170 MB download, so allow a moment the first time; the terminal shows a
-message making that clear while it installs.
+launcher installs it automatically with pacman. It is about a 105 MB
+download (about 260 MB installed), so allow a moment the first time; the
+terminal shows a message making that clear while it installs. On the live
+ISO only opencode is installed; on an installed system the launcher also
+updates the rest of the system (pacman -Syu).
 
-- Requires network on first run. If you are offline it won't install, and
-  it will tell you to run:  sudo pacman -S opencode
+- Requires network on first run. If you are offline it won't install; it
+  tells you to connect and launch OpenCode again.
 - After the first install it launches like any other app.
 
 ---

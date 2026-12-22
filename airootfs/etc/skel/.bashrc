@@ -8,6 +8,9 @@ if [[ ":$PATH:" != *":$HOME/Scripts:"* ]]; then
     export PATH="$PATH:$HOME/Scripts"
 fi
 
+# Everything below is for interactive shells only (fzf, key bindings)
+[[ $- != *i* ]] && return
+
 alias ls='ls --color=auto'
 
 # Package sizes

@@ -2,6 +2,7 @@ todo
 .venv-test/
 out/
 work/
+airootfs-test/
 docs/
 __pycache__/
 *.pyc

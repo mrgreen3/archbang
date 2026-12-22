@@ -17,11 +17,9 @@ a minimal, fast, beautifully consistent desktop that just worked, without the we
 full desktop environment.
 
 ArchBang emerged from that community, built on Arch Linux's rolling release foundation.
-MrGreen has maintained ArchBang for years — through window manager changes, the move to
-Wayland, and the shift to labwc.
-
-ArchBang is MrGreen's personal spin: the same base, the same installer, but built around
-MangoWC and a warm dark theme rather than the stock ArchBang configuration.
+MrGreen has maintained ArchBang for years, through several window manager changes and
+the move to Wayland. Today it is built around MangoWC, the noctalia shell and a warm
+dark theme.
 
 
 Design Philosophy
@@ -65,4 +63,4 @@ ArchBang is not affiliated with Arch Linux.
 
 ---
 
-Copyright 2025 ArchBang
+Copyright 2026 ArchBang

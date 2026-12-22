@@ -531,15 +531,22 @@ auto_partition_disk() {
 
   wipefs -af "${device}" &>/dev/null
 
-  # Portable: GPT + bios_grub + ESP so the drive boots on BIOS and UEFI alike
+  # Portable: GPT + bios_grub + ESP so the drive boots on BIOS and UEFI alike.
+  # BIOS disks over 2 TiB also get GPT + bios_grub: MBR can't address past 2 TiB.
   BIOS_GRUB_PART="" EFI_PART="" SWAP_PART=""
   local _p=1 _start=1 _end _label=msdos _parts=()
-  [[ $PORTABLE_INSTALL -eq 1 || $UEFI -eq 1 ]] && _label=gpt
-  if [[ $PORTABLE_INSTALL -eq 1 ]]; then
+  local _bios_gpt=0
+  if [[ $UEFI -eq 0 && $PORTABLE_INSTALL -eq 0 ]] \
+     && (( $(blockdev --getsize64 "${device}" 2>/dev/null || echo 0) > 2199023255552 )); then
+    _bios_gpt=1
+    print_info "Disk is larger than 2 TiB — using GPT with a BIOS boot partition."
+  fi
+  [[ $PORTABLE_INSTALL -eq 1 || $UEFI -eq 1 || $_bios_gpt -eq 1 ]] && _label=gpt
+  if [[ $PORTABLE_INSTALL -eq 1 || $_bios_gpt -eq 1 ]]; then
     _parts+=(mkpart primary 1MiB 2MiB set $_p bios_grub on)
     BIOS_GRUB_PART="${device}${suffix}${_p}"; _p=$((_p+1)); _start=2
   fi
-  if [[ $_label == gpt ]]; then
+  if [[ $PORTABLE_INSTALL -eq 1 || $UEFI -eq 1 ]]; then
     _end=$((_start+512))
     _parts+=(mkpart primary fat32 ${_start}MiB ${_end}MiB set $_p esp on)
     EFI_PART="${device}${suffix}${_p}"; _p=$((_p+1)); _start=$_end
@@ -637,7 +644,8 @@ format_partitions(){
   fi
 
   select_filesystem(){
-    filesystems_list=( "btrfs" "ext2" "ext3" "ext4" "f2fs" "jfs" "nilfs2" "ntfs" "vfat" "xfs");
+    # Only filesystems whose mkfs tools ship on the ISO (packages.x86_64)
+    filesystems_list=( "btrfs" "ext2" "ext3" "ext4" "f2fs" "ntfs" "vfat" "xfs");
     pick filesystem "Select filesystem:\n" "${filesystems_list[@]}"
   }
 
@@ -654,7 +662,7 @@ format_partitions(){
     if [[ $OPTION == y ]]; then
       [[ -z $3 ]] && select_filesystem || filesystem=$3
       mkfs.${filesystem} $1 \
-        $([[ ${filesystem} == xfs || ${filesystem} == btrfs ]] && echo "-f") \
+        $([[ ${filesystem} == xfs || ${filesystem} == btrfs || ${filesystem} == f2fs ]] && echo "-f") \
         $([[ ${filesystem} == vfat ]] && echo "-F32") \
         $([[ $TRIM -eq 1 && ${filesystem} == ext4 ]] && echo "-E discard")
       fsck $1
@@ -841,7 +849,9 @@ install_archbang(){
     cp -a "${MNT}/etc/skel/Backgrounds/${WALLPAPER_NAME}" "${MNT}/usr/share/backgrounds/archbang/current"
   fi
 
-  # Generate unique machine id
+  # Generate unique machine id. The cowspace sync above can carry over the
+  # id the live session committed, which systemd-machine-id-setup would keep.
+  rm -f "${MNT}/etc/machine-id"
   arch_chroot "systemd-machine-id-setup"
 
   # Convert mkinitcpio preset from archiso to standard for installed system
@@ -882,6 +892,14 @@ EOF
   rm -f "${MNT}/etc/systemd/system/pacman-init.service"
 
   rm -f "${MNT}/etc/systemd/system/etc-pacman.d-gnupg.mount"
+
+  # The image is built without a pacman keyring (pacstrap -G) and the live
+  # pacman-init service is removed above, so set the keyring up here —
+  # otherwise pacman can't verify packages until the user runs fix-keys.
+  # Needs no network. arch-chroot's PID namespace reaps the gpg-agent this
+  # starts, so it won't hold the target busy at unmount.
+  arch_chroot "pacman-key --init && pacman-key --populate archlinux" \
+    || print_warning "Pacman keyring setup failed; run fix-keys after first boot."
 
   # clean out live user overlay files from /etc/skel, keeping the bash
   # package's dotfiles so later `useradd -m` users get a working shell
@@ -1097,7 +1115,9 @@ configure_bootloader(){
   print_info "GRUB successfully installed to ${BOOT_DEV}"
 
   # grub-mkconfig adds root=UUID=... rw itself
-  arch_chroot "sed -i.bak -E 's|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX=\"\"|' /etc/default/grub && rm -f /etc/default/grub.bak"
+  # GRUB disables os-prober by default; enable it so dual-boot systems
+  # (Windows, other distros) get boot menu entries
+  arch_chroot "sed -i.bak -E 's|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX=\"\"|; s|^#?GRUB_DISABLE_OS_PROBER=.*|GRUB_DISABLE_OS_PROBER=false|' /etc/default/grub && rm -f /etc/default/grub.bak"
 
   # --- Generate GRUB configuration ---
   arch_chroot "grub-mkconfig -o /boot/grub/grub.cfg"
