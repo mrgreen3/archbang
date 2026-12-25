@@ -1,5 +1,5 @@
 #!/bin/sh
-# noctalia colors_changed hook post_hook: copy rendered key=value lines
+# noctalia mango template post_hook: copy rendered key=value lines
 # into mango's config.conf (no include directive) and reload.
 set -e
 

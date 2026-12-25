@@ -1,8 +1,0 @@
-[templates.mango]
-input_path = "/home/live/.config/noctalia/templates/mango-colors.conf"
-output_path = "/tmp/archbang-mango-colors.conf"
-post_hook = "/home/live/Scripts/apply-mango-colors"
-
-[templates.foot]
-input_path = "/home/live/.config/noctalia/templates/foot"
-output_path = "/home/live/.config/foot/themes/noctalia"

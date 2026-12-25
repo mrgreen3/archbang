@@ -1,11 +1,3 @@
-[widget.workspaces]
-style = "regular"
-capsule_radius = 0.0
-active_pill_size = 1.0
-font_scale = 1.2
-hide_when_empty = true
-focused_color = "primary"
-occupied_color = "surface_container"
 
 [dock]
 shadow = false
@@ -20,9 +12,8 @@ open_near_click_control_center = true
 corner_radius_scale = 0.25
 setup_wizard_enabled = false
 
-# Palette comes from the wallpaper (default is "builtin"): when the wallpaper
-# changes (picker, shuffle/rotation) the palette re-derives and the
-# colors_changed hook re-renders mango colors + greetd theme.
+# Palette follows the wallpaper; noctalia re-renders every template below
+# when it changes.
 [theme]
 source = "wallpaper"
 wallpaper_scheme = "m3-tonal-spot"
@@ -88,47 +79,11 @@ command = "printf 'Keybinds\\n'"
 exec    = "l3afpad ~/Documents/Keybindings"
 
 [hooks]
-colors_changed = "/home/live/Scripts/noctalia-theme-sync"
 
-[bar.default]
-position         = "top"
-thickness        = 24
-background_opacity = 0.75
-radius           = 2
-margin_ends      = 0
-padding          = 4
-widget_spacing   = 12
-scale            = 1.0
-font_weight      = 400
-shadow           = false
-contact_shadow   = false
-auto_hide        = false
-reserve_space    = true
-capsule          = false
 
-start  = ["app_launcher", "workspaces"]
-center = ["clock"]
-end    = ["tray", "network", "battery", "session"]
 
-[widget.app_launcher]
-type = "custom_button"
-glyph = "layout-grid"
-tooltip = "Launcher"
 
-[widget.app_launcher.actions]
-left = "exec noctalia msg panel-toggle launcher"
 
-[widget.taskbar]
-show_workspace_label = false
-
-[widget.network]
-show_label = false
-
-[widget.media]
-max_length = 260
-title_scroll = "on_hover"
-hide_album_art = true
-hide_when_no_media = true
 
 [idle]
 behavior_order = ["lock", "screen-off"]
@@ -146,3 +101,65 @@ enabled = true
 [theme.templates]
 enable_builtin_templates = true
 builtin_ids = ["gtk3", "gtk4", "luciole"]
+community_ids = ["papirus-icons"]
+
+[widget.workspaces]
+change_color_on_hover = false
+style = "minimal"
+capsule_radius = 0.0
+active_pill_size = 1.0
+font_scale = 1.1
+hide_when_empty = true
+focused_color = "primary"
+occupied_color = "#00000000"
+
+[bar.default]
+font_family = "JetBrainsMono Nerd Font"
+font_weight = 400
+font_scale = 1.0
+position = "top"
+thickness = 26
+background_opacity = 0.5
+compositor_blur = false
+radius = 0
+margin_edge = 0
+margin_ends = 0
+padding = 10
+widget_spacing = 10
+shadow = false
+hover_highlight = false
+capsule = false
+auto_hide = false
+reserve_space = true
+scale = 1.0
+
+start = ["launcher", "workspaces"]
+center = ["clock", "weather"]
+end = ["tray", "volume", "network", "battery", "session"]
+
+
+[widget.taskbar]
+show_workspace_label = false
+
+[widget.media]
+max_length = 260
+title_scroll = "on_hover"
+hide_album_art = true
+hide_when_no_media = true
+
+[widget.clock]
+format = "{:%A %H:%M}"
+
+[widget.launcher]
+custom_image = "/home/live/.config/noctalia/arch-bang.svg"
+custom_image_colorize = true
+
+
+[theme.templates.user.mango]
+input_path = "/home/live/.config/noctalia/templates/mango-colors.conf"
+output_path = "/tmp/archbang-mango-colors.conf"
+post_hook = "/home/live/Scripts/apply-mango-colors"
+
+[theme.templates.user.foot]
+input_path = "/home/live/.config/noctalia/templates/foot"
+output_path = "/home/live/.config/foot/themes/noctalia"

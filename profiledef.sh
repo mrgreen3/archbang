@@ -22,5 +22,6 @@ file_permissions=(
   ["/etc/sudoers.d"]="0:0:750"
   ["/etc/sudoers.d/10-live-nopasswd"]="0:0:440"
   ["/etc/skel/Scripts/"]="0:0:755"
+  ["/etc/skel/.local/state/noctalia/community-templates/papirus-icons/papirus-folders"]="0:0:755"
 )
 #bootstrap_tarball_compression=(gzip -cn9)
