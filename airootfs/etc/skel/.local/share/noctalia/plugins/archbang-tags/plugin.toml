@@ -1,0 +1,11 @@
+id = "local/archbang-tags"
+name = "ArchBang Tags"
+version = "1.0.0"
+plugin_api = 26
+author = "local"
+license = "MIT"
+description = "Mango tags 1-5 always shown, filled square on the active one"
+
+[[widget]]
+id = "tags"
+entry = "tags.luau"

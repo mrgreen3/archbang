@@ -103,15 +103,11 @@ enable_builtin_templates = true
 builtin_ids = ["gtk3", "gtk4", "luciole"]
 community_ids = ["papirus-icons"]
 
-[widget.workspaces]
-change_color_on_hover = false
-style = "minimal"
-capsule_radius = 0.0
-active_pill_size = 1.0
-font_scale = 1.1
-hide_when_empty = true
-focused_color = "primary"
-occupied_color = "#00000000"
+[widget.archbang-tags]
+type = "local/archbang-tags:tags"
+
+[plugins]
+enabled = ["local/archbang-tags"]
 
 [bar.default]
 font_family = "JetBrainsMono Nerd Font"
@@ -133,7 +129,7 @@ auto_hide = false
 reserve_space = true
 scale = 1.0
 
-start = ["launcher", "workspaces"]
+start = ["launcher", "archbang-tags"]
 center = ["clock", "weather"]
 end = ["tray", "volume", "network", "battery", "session"]
 
