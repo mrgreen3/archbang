@@ -147,6 +147,19 @@ title_scroll = "on_hover"
 hide_album_art = true
 hide_when_no_media = true
 
+[widget.volume]
+show_label = false
+
+[widget.network]
+show_label = false
+
+[widget.weather]
+show_condition = false
+show_temperature = false
+
+[widget.battery]
+show_label = false
+
 [widget.clock]
 format = "{:%A %H:%M}"
 
