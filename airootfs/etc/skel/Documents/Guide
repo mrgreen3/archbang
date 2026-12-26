@@ -113,8 +113,8 @@ MICROCODE
 
 ArchBang includes both intel-ucode and amd-ucode. You only need one.
 
-If you remove the unused one after installation, update your bootloader config
-(regenerate GRUB or edit loader.conf) before rebooting.
+If you remove the unused one after installation, rebuild the initramfs
+(sudo mkinitcpio -P) before rebooting.
 
 ---
 

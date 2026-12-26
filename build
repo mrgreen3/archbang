@@ -431,7 +431,7 @@ _make_bootmodes() {
         _run_once "_make_bootmode_${bootmode}"
     done
 
-    if [[ "${bootmodes[*]}" != *grub* ]]; then
+    if [[ "${bootmodes[*]}" != *grub* && "${bootmodes[*]}" != *limine* ]]; then
         _run_once _make_common_grubenv_and_loopbackcfg
     fi
 }
@@ -459,54 +459,39 @@ _make_boot_on_iso9660() {
     _msg_info "Done!"
 }
 
-# Prepare syslinux for booting from MBR (isohybrid) and El-Torito booting
-_make_bootmode_bios.syslinux() {
-    _msg_info "Setting up SYSLINUX for BIOS booting..."
-    install -d -m 0755 -- "${isofs_dir}/boot/syslinux"
-    for _cfg in "${profile}/syslinux/"*.cfg; do
-        sed "s|%ARCHISO_LABEL%|${iso_label}|g;
-             s|%ARCHISO_UUID%|${iso_uuid}|g;
+# Limine for BIOS and UEFI, both from one config on the ISO 9660 file system
+_make_bootmode_bios.limine() {
+    _run_once _make_common_bootmode_limine
+}
+
+_make_bootmode_uefi.limine() {
+    _run_once _make_common_bootmode_limine
+}
+
+_make_common_bootmode_limine() {
+    local share="${pacstrap_dir}/usr/share/limine"
+    _msg_info "Setting up Limine..."
+    _run_once _make_boot_on_iso9660
+
+    install -d -m 0755 -- "${isofs_dir}/boot/limine" "${isofs_dir}/EFI/BOOT"
+    install -m 0644 -- "${share}/limine-bios.sys" "${share}/limine-bios-cd.bin" \
+        "${share}/limine-uefi-cd.bin" "${isofs_dir}/boot/limine/"
+    install -m 0644 -- "${share}/BOOTX64.EFI" "${share}/BOOTIA32.EFI" "${isofs_dir}/EFI/BOOT/"
+    install -m 0644 -- "${pacstrap_dir}/usr/share/archbang/splash.png" "${isofs_dir}/boot/limine/"
+    cat "${pacstrap_dir}/usr/share/archbang/limine-theme.conf" "${profile}/limine/limine.conf" |
+        sed "s|%ARCHISO_UUID%|${iso_uuid}|g;
              s|%INSTALL_DIR%|${install_dir}|g;
-             s|%ARCH%|${arch}|g" \
-            "${_cfg}" >"${isofs_dir}/boot/syslinux/${_cfg##*/}"
-    done
-    if [[ -e "${profile}/syslinux/splash.png" ]]; then
-        install -m 0644 -- "${profile}/syslinux/splash.png" "${isofs_dir}/boot/syslinux/"
-    fi
-    install -m 0644 -- "${pacstrap_dir}/usr/lib/syslinux/bios/"*.c32 "${isofs_dir}/boot/syslinux/"
-    install -m 0644 -- "${pacstrap_dir}/usr/lib/syslinux/bios/lpxelinux.0" "${isofs_dir}/boot/syslinux/"
-    install -m 0644 -- "${pacstrap_dir}/usr/lib/syslinux/bios/memdisk" "${isofs_dir}/boot/syslinux/"
+             s|%ARCH%|${arch}|g" >"${isofs_dir}/boot/limine/limine.conf"
 
-    if [[ -e "${isofs_dir}/boot/syslinux/hdt.c32" ]]; then
-        install -d -m 0755 -- "${isofs_dir}/boot/syslinux/hdt"
-        if [[ -e "${pacstrap_dir}/usr/share/hwdata/pci.ids" ]]; then
-            gzip -cn9 "${pacstrap_dir}/usr/share/hwdata/pci.ids" > \
-                "${isofs_dir}/boot/syslinux/hdt/pciids.gz"
-        fi
-        find "${pacstrap_dir}/usr/lib/modules" -name 'modules.alias' -print -exec gzip -cn9 '{}' ';' -quit > \
-            "${isofs_dir}/boot/syslinux/hdt/modalias.gz"
-    fi
-
-    # Add other aditional/extra files to ${install_dir}/boot/
     if [[ -e "${pacstrap_dir}/boot/memtest86+/memtest.bin" ]]; then
         install -d -m 0755 -- "${isofs_dir}/boot/memtest86+/"
-        # rename for PXE: https://wiki.archlinux.org/title/Syslinux#Using_memtest
         install -m 0644 -- "${pacstrap_dir}/boot/memtest86+/memtest.bin" "${isofs_dir}/boot/memtest86+/memtest"
         install -m 0644 -- "${pacstrap_dir}/usr/share/licenses/spdx/GPL-2.0-only.txt" "${isofs_dir}/boot/memtest86+/LICENSE"
     fi
 
-    install -d -m 0755 -- "${isofs_dir}/boot/syslinux"
-    install -m 0644 -- "${pacstrap_dir}/usr/lib/syslinux/bios/isolinux.bin" "${isofs_dir}/boot/syslinux/"
-    install -m 0644 -- "${pacstrap_dir}/usr/lib/syslinux/bios/isohdpfx.bin" "${isofs_dir}/boot/syslinux/"
-
-    _msg_info "Done! SYSLINUX set up for BIOS booting successfully."
-}
-# Deprecated boot modes
-_make_bootmode_bios.syslinux.eltorito() {
-    return 1
-}
-_make_bootmode_bios.syslinux.mbr() {
-    return 1
+    # Kept for 'limine bios-install', which runs after the pacstrap directory is removed
+    install -m 0755 -- "${pacstrap_dir}/usr/bin/limine" "${work_dir}/limine"
+    _msg_info "Done! Limine set up successfully."
 }
 
 # Copy kernel and initramfs to FAT image
@@ -898,56 +883,20 @@ _make_bootmode_uefi-ia32.systemd-boot.esp() {
     return 1
 }
 
-_validate_requirements_bootmode_bios.syslinux() {
-    # Check if the architecture supports BIOS booting
-    if [[ "$arch" != @('x86_64'|'i686'|'i486'|'pentium4') ]]; then
-        (( validation_error=validation_error+1 ))
-        _msg_error "Validating '${bootmode}': BIOS boot modes are not supported on the '${arch}' architecture!" 0
-    fi
-
-    # Check if the syslinux package is in the package list
+_validate_requirements_bootmode_bios.limine() {
     # shellcheck disable=SC2076
-    if [[ ! " ${pkg_list[*]} " =~ ' syslinux ' ]]; then
+    if [[ ! " ${pkg_list[*]} " =~ ' limine ' ]]; then
         (( validation_error=validation_error+1 ))
-        _msg_error "Validating '${bootmode}': The 'syslinux' package is missing from the package list!" 0
+        _msg_error "Validating '${bootmode}': The 'limine' package is missing from the package list!" 0
     fi
-
-    # Check if syslinux configuration files exist
-    if [[ ! -d "${profile}/syslinux" ]]; then
+    if [[ ! -e "${profile}/limine/limine.conf" ]]; then
         (( validation_error=validation_error+1 ))
-        _msg_error "Validating '${bootmode}': The '${profile}/syslinux' directory is missing!" 0
-    else
-        local cfgfile
-        for cfgfile in "${profile}/syslinux/"*'.cfg'; do
-            if [[ -e "${cfgfile}" ]]; then
-                break
-            else
-                (( validation_error=validation_error+1 ))
-                _msg_error "Validating '${bootmode}': No configuration file found in '${profile}/syslinux/'!" 0
-            fi
-        done
-    fi
-
-    # Check for optional packages
-    # shellcheck disable=SC2076
-    if [[ ! " ${pkg_list[*]} " =~ ' memtest86+ ' ]]; then
-        _msg_info "Validating '${bootmode}': 'memtest86+' is not in the package list. Memmory testing will not be available from syslinux."
+        _msg_error "Validating '${bootmode}': File '${profile}/limine/limine.conf' not found!" 0
     fi
 }
 
-_validate_requirements_bootmode_bios.syslinux.eltorito() {
-    # bios.syslinux.eltorito has the exact same requirements as bios.syslinux.mbr
-    _validate_requirements_bootmode_bios.syslinux.mbr
-}
-
-_validate_requirements_bootmode_bios.syslinux.mbr() {
-    _msg_warning "The '${bootmode}' boot mode is deprecated. Use 'bios.syslinux' instead."
-    _remove_deprecated_boot_mode
-    # shellcheck disable=SC2076
-    if [[ ! " ${bootmodes[*]} " =~ ' bios.syslinux ' ]]; then
-        bootmodes+=('bios.syslinux')
-        _validate_requirements_bootmode_bios.syslinux
-    fi
+_validate_requirements_bootmode_uefi.limine() {
+    _validate_requirements_bootmode_bios.limine
 }
 
 _validate_common_requirements_bootmode_uefi() {
@@ -1370,25 +1319,18 @@ _validate_requirements_buildmode_netboot() {
 }
 
 # SYSLINUX MBR (isohybrid) and El Torito
-_add_xorrisofs_options_bios.syslinux() {
+_add_xorrisofs_options_bios.limine() {
     xorrisofs_options+=(
-        # El Torito boot image for x86 BIOS
-        '-eltorito-boot' 'boot/syslinux/isolinux.bin'
-        # El Torito boot catalog file
-        '-eltorito-catalog' 'boot/syslinux/boot.cat'
-        # Required options to boot with ISOLINUX
+        '-eltorito-boot' 'boot/limine/limine-bios-cd.bin'
+        '-eltorito-catalog' 'boot/limine/boot.cat'
         '-no-emul-boot' '-boot-load-size' '4' '-boot-info-table'
-        # SYSLINUX MBR bootstrap code; does not work without "-eltorito-boot syslinux/isolinux.bin"
-        '-isohybrid-mbr' "${isofs_dir}/boot/syslinux/isohdpfx.bin"
-        # When GPT is used, create an additional partition in the MBR (besides 0xEE) for sectors 0–1 (MBR
-        # bootstrap code area) and mark it as bootable
-        # May allow booting on some systems
-        # https://wiki.archlinux.org/title/Partitioning#Tricking_old_BIOS_into_booting_from_GPT
-        '--mbr-force-bootable'
-        # Move the first partition away from the start of the ISO to match the expectations of partition editors
-        # May allow booting on some systems
-        # https://dev.lovelyhq.com/libburnia/libisoburn/src/branch/master/doc/partition_offset.wiki
-        '-partition_offset' '16'
+    )
+}
+
+_add_xorrisofs_options_uefi.limine() {
+    xorrisofs_options+=(
+        '--efi-boot' 'boot/limine/limine-uefi-cd.bin'
+        '-efi-boot-part' '--efi-boot-image' '--protective-msdos-label'
     )
 }
 
@@ -1508,6 +1450,9 @@ _build_iso_image() {
         "${xorrisofs_options[@]}" \
         -output "${out_dir}/${image_name}" \
         "${isofs_dir}/"
+    if [[ " ${bootmodes[*]} " =~ ' bios.limine ' ]]; then
+        "${work_dir}/limine" bios-install "${out_dir}/${image_name}"
+    fi
     _msg_info "Done!"
     du -h -- "${out_dir}/${image_name}"
 }

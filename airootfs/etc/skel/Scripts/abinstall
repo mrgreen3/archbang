@@ -385,13 +385,13 @@ umount_partitions(){
 }
 #LIVE MEDIUM
 # Top-level disk the ISO booted from, so it can't be picked as a target.
-# bootmnt is gone after copytoram, so fall back to the archisolabel.
+# bootmnt is gone after copytoram, so fall back to the volume UUID.
 live_disk(){
-  local _src _label
+  local _src _uuid
   _src=$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null)
   if [[ -z "$_src" ]]; then
-    _label=$(sed -n 's/.*archisolabel=\([^ ]*\).*/\1/p' /proc/cmdline)
-    [[ -n "$_label" ]] && _src=$(blkid -L "$_label" 2>/dev/null)
+    _uuid=$(sed -n 's/.*archisosearchuuid=\([^ ]*\).*/\1/p' /proc/cmdline)
+    [[ -n "$_uuid" ]] && _src=$(blkid -U "$_uuid" 2>/dev/null)
   fi
   [[ -n "$_src" ]] || return 1
   # ISO 9660 on the whole disk has no parent; pkname is empty then
@@ -501,7 +501,7 @@ auto_partition_disk() {
 
   if [[ "$DEVICE_TRAN" == "usb" ]]; then
     PORTABLE_INSTALL=1
-    print_info "USB target detected — will install hybrid BIOS+UEFI GRUB for portability."
+    print_info "USB target detected — will install Limine for both BIOS and UEFI."
   else
     PORTABLE_INSTALL=0
   fi
@@ -531,6 +531,7 @@ auto_partition_disk() {
 
   wipefs -af "${device}" &>/dev/null
 
+  # /boot is always FAT: Limine cannot read ext4. UEFI and BIOS both use it.
   # Portable: GPT + bios_grub + ESP so the drive boots on BIOS and UEFI alike.
   # BIOS disks over 2 TiB also get GPT + bios_grub: MBR can't address past 2 TiB.
   BIOS_GRUB_PART="" EFI_PART="" SWAP_PART=""
@@ -546,11 +547,11 @@ auto_partition_disk() {
     _parts+=(mkpart primary 1MiB 2MiB set $_p bios_grub on)
     BIOS_GRUB_PART="${device}${suffix}${_p}"; _p=$((_p+1)); _start=2
   fi
-  if [[ $PORTABLE_INSTALL -eq 1 || $UEFI -eq 1 ]]; then
-    _end=$((_start+512))
-    _parts+=(mkpart primary fat32 ${_start}MiB ${_end}MiB set $_p esp on)
-    EFI_PART="${device}${suffix}${_p}"; _p=$((_p+1)); _start=$_end
-  fi
+  local _flag=boot
+  [[ $_label == gpt ]] && _flag=esp
+  _end=$((_start+512))
+  _parts+=(mkpart primary fat32 ${_start}MiB ${_end}MiB set $_p $_flag on)
+  EFI_PART="${device}${suffix}${_p}"; _p=$((_p+1)); _start=$_end
   if [[ $swap_gib -gt 0 ]]; then
     _end=$((_start+swap_gib*1024))
     _parts+=(mkpart primary linux-swap ${_start}MiB ${_end}MiB)
@@ -600,7 +601,7 @@ create_partition() {
   read
   check_boot_partition
 }
-# UEFI needs an ESP; BIOS on GPT needs a bios_grub partition for GRUB
+# UEFI needs an ESP; BIOS needs a FAT /boot, and on GPT a BIOS boot partition
 check_boot_partition() {
   local _pttype _types
   _pttype=$(lsblk -dno PTTYPE "${device}")
@@ -610,9 +611,10 @@ check_boot_partition() {
     print_danger "UEFI needs an EFI System partition (~512MiB, FAT32) on ${device}. Create one and try again."
     return 1
   fi
+  print_info "BIOS installs also need a FAT32 partition (~512MiB) for /boot."
   if [[ $_pttype == gpt ]]; then
     grep -qi '^21686148-6449-6e6f-744e-656564454649$' <<< "$_types" && return 0
-    print_danger "BIOS on a GPT disk needs a ~1MiB 'BIOS boot' partition for GRUB. Create one, or use a dos (MBR) partition table."
+    print_danger "BIOS on a GPT disk needs a ~1MiB 'BIOS boot' partition for Limine. Create one, or use a dos (MBR) partition table."
     return 1
   fi
 }
@@ -636,12 +638,7 @@ format_partitions(){
     return 1
   fi
 
-  # partitions based on boot system
-  if [[ $UEFI -eq 1 ]]; then
-    partition_name=("root" "EFI" "swap" "another")
-  else
-    partition_name=("root" "swap" "another")
-  fi
+  partition_name=("root" "boot" "swap" "another")
 
   select_filesystem(){
     # Only filesystems whose mkfs tools ship on the ISO (packages.x86_64)
@@ -727,18 +724,6 @@ format_partitions(){
     fi
   }
 
-#SET EFI PARTITION
-set_efi_partition() {
-  # Automatically mount EFI System Partition to /boot for UEFI installs
-  if [[ $UEFI -eq 1 ]]; then
-    EFI_MNT="/boot"
-    print_info "UEFI mode detected — EFI partition will be mounted at ${EFI_MNT}"
-  else
-    EFI_MNT=""
-    print_info "BIOS mode detected — no EFI mount required."
-  fi
-}
-
   while true; do
     PS3="$prompt1"
     if [[ ${partition_name[i]} == swap ]]; then
@@ -754,15 +739,15 @@ set_efi_partition() {
              ROOT_PART="${partition}"     # ✅ keep full path (/dev/…)
              format_partition "${partition}" "${MNT}"
               ;;
-            EFI)
-              set_efi_partition
+            boot)
+              print_info "This partition is mounted at /boot and must be FAT32."
               read_input_text "Format ${partition} partition"
               if [[ $OPTION == y ]]; then
-                format_partition "${partition}" "${MNT}${EFI_MNT}" vfat
+                format_partition "${partition}" "${MNT}/boot" vfat
               else
-                mkdir -p "${MNT}${EFI_MNT}"
-                mount -t vfat "${partition}" "${MNT}${EFI_MNT}"
-                check_mountpoint "${partition}" "${MNT}${EFI_MNT}"
+                mkdir -p "${MNT}/boot"
+                mount -t vfat "${partition}" "${MNT}/boot"
+                check_mountpoint "${partition}" "${MNT}/boot"
               fi
               ;;
             another)
@@ -795,6 +780,12 @@ set_efi_partition() {
       [[ $OPTION != y ]] && break
     fi
   done
+
+  # fail now rather than at the bootloader step, after the system is copied
+  if [[ $(findmnt -no FSTYPE "${MNT}/boot") != vfat ]]; then
+    print_danger "No FAT32 partition is mounted at /boot. Create one and run this step again."
+    return 1
+  fi
 }
 
 # Function: copy with progress bar
@@ -1050,79 +1041,98 @@ configure_firewall(){
 
 #CONFIGURE BOOTLOADER
 configure_bootloader(){
-  print_title "GRUB2 configuration"
-  print_info "Installing GRUB bootloader."
+  print_title "Limine configuration"
+  print_info "Installing the Limine bootloader."
 
-  # --- Verify EFI partition is mounted if UEFI ---
-  if [[ $UEFI -eq 1 ]]; then
-      if ! mount | grep -q "${MNT}/boot"; then
-          print_danger "EFI partition is not mounted at ${MNT}/boot!"
-          lsblk -f
-          return 1
-      fi
+  if [[ $(findmnt -no FSTYPE "${MNT}/boot") != vfat ]]; then
+      print_danger "A FAT32 partition must be mounted at ${MNT}/boot!"
+      lsblk -f
+      return 1
   fi
 
   # --- Detect root partition automatically ---
   if [[ -z "$ROOT_PART" || ! -b "$ROOT_PART" ]]; then
-      ROOT_PART=$(lsblk -no PATH,MOUNTPOINT | grep " ${MNT}$" | awk '{print $1}')
+      ROOT_PART=$(findmnt -no SOURCE "${MNT}")
       print_info "Detected root partition: ${ROOT_PART}"
   fi
-
-  if [[ -z "$ROOT_PART" || ! -b "$ROOT_PART" ]]; then
-      print_danger "Unable to determine root partition for GRUB setup!"
+  local _uuid=$(blkid -s UUID -o value "$ROOT_PART")
+  if [[ -z "$_uuid" ]]; then
+      print_danger "Unable to determine root partition for Limine setup!"
       lsblk -f
       return 1
   fi
 
-  # Determine BOOT_DEV (top-level disk of ROOT_PART) for BIOS-target grub-install;
-  if [[ -z "$BOOT_DEV" || ! -b "$BOOT_DEV" ]]; then
-      _walk_dev="$ROOT_PART"
-      for _walk_hop in 1 2 3 4 5; do
-          _walk_type=$(lsblk -no TYPE "$_walk_dev" 2>/dev/null | head -1)
-          [[ "$_walk_type" == "disk" ]] && break
-          _walk_parent=$(lsblk -no pkname "$_walk_dev" 2>/dev/null | head -1)
-          [[ -z "$_walk_parent" ]] && break
-          _walk_dev="/dev/${_walk_parent}"
-      done
-      BOOT_DEV="$_walk_dev"
-      print_info "Corrected BOOT_DEV to ${BOOT_DEV} (top-level disk of ${ROOT_PART})"
-  fi
-  if [[ -z "$BOOT_DEV" || ! -b "$BOOT_DEV" ]]; then
-      print_danger "Could not determine valid boot device!"
-      lsblk -f
-      return 1
-  fi
-
-  # --- Install GRUB ---
   if [[ $PORTABLE_INSTALL -eq 1 && -z "$BIOS_GRUB_PART" ]]; then
-      print_danger "Portable install requested but no bios_grub partition was recorded — re-run Auto partitioning."
+      print_danger "Portable install requested but no BIOS boot partition was recorded — re-run Auto partitioning."
       return 1
   fi
-  # Portable USB: both targets; --removable uses the ESP fallback path, no NVRAM entry
+
+  local _share="${MNT}/usr/share/limine" _ours="${MNT}/usr/share/archbang"
+  local _conf="${MNT}/boot/limine/limine.conf"
+  local _comment="    comment: ARROWS Select   ENTER Boot   E Edit"
+
+  mkdir -p "${MNT}/boot/limine" || return 1
+  cp "${_ours}/splash.png" "${MNT}/boot/limine/" || return 1
+  { cat "${_ours}/limine-theme.conf"
+    cat <<EOF
+wallpaper: boot():/limine/splash.png
+
+/ArchBang
+${_comment}
+    protocol: linux
+    path: boot():/vmlinuz-linux
+    cmdline: root=UUID=${_uuid} rw loglevel=3 quiet
+    module_path: boot():/initramfs-linux.img
+
+/ArchBang (fallback initramfs)
+${_comment}
+    protocol: linux
+    path: boot():/vmlinuz-linux
+    cmdline: root=UUID=${_uuid} rw
+    module_path: boot():/initramfs-linux-fallback.img
+EOF
+    # Windows sharing the same EFI partition
+    if [[ -f "${MNT}/boot/EFI/Microsoft/Boot/bootmgfw.efi" ]]; then
+      printf '\n/Windows\n%s\n    protocol: efi\n    path: boot():/EFI/Microsoft/Boot/bootmgfw.efi\n' "${_comment}"
+    fi
+  } > "${_conf}" || return 1
+
+  # limine-update copies the boot files for whichever of these exist
   if [[ $UEFI -eq 1 || $PORTABLE_INSTALL -eq 1 ]]; then
-      arch_chroot "grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=GRUB$([[ $PORTABLE_INSTALL -eq 1 ]] && echo ' --removable') --recheck" \
-        || { print_danger "GRUB installation failed for UEFI target!"; return 1; }
-      # Fallback EFI/BOOT/BOOTX64.EFI: boots even if the NVRAM entry is lost or failed to write
-      if [[ $PORTABLE_INSTALL -eq 0 ]]; then
-          arch_chroot "grub-install --target=x86_64-efi --efi-directory=/boot --removable --no-nvram" \
-            || print_warning "Fallback EFI/BOOT/BOOTX64.EFI install failed; relying on NVRAM entry."
-      fi
+      mkdir -p "${MNT}/boot/EFI/limine" || return 1
   fi
   if [[ $UEFI -eq 0 || $PORTABLE_INSTALL -eq 1 ]]; then
-      grub-install --target=i386-pc --boot-directory="${MNT}/boot" "${BOOT_DEV}" \
-        || { print_danger "GRUB installation failed for BIOS target!"; lsblk -f; return 1; }
+      cp "${_share}/limine-bios.sys" "${MNT}/boot/limine/" || return 1
   fi
-  print_info "GRUB successfully installed to ${BOOT_DEV}"
 
-  # grub-mkconfig adds root=UUID=... rw itself
-  # GRUB disables os-prober by default; enable it so dual-boot systems
-  # (Windows, other distros) get boot menu entries
-  arch_chroot "sed -i.bak -E 's|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX=\"\"|; s|^#?GRUB_DISABLE_OS_PROBER=.*|GRUB_DISABLE_OS_PROBER=false|' /etc/default/grub && rm -f /etc/default/grub.bak"
+  install -Dm 755 "${_ours}/limine-update" "${MNT}/usr/local/bin/limine-update" || return 1
+  mkdir -p "${MNT}/etc/pacman.d/hooks"
+  cat > "${MNT}/etc/pacman.d/hooks/99-limine.hook" <<'EOF'
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = limine
 
-  # --- Generate GRUB configuration ---
-  arch_chroot "grub-mkconfig -o /boot/grub/grub.cfg"
+[Action]
+Description = Updating Limine boot files...
+When = PostTransaction
+Exec = /usr/local/bin/limine-update
+EOF
 
-  print_info "GRUB2 installation and configuration complete."
+  arch_chroot "/usr/local/bin/limine-update" \
+    || { print_danger "Limine installation failed!"; lsblk -f; return 1; }
+
+  # NVRAM entry for UEFI; the EFI/BOOT fallback copy boots even without it
+  if [[ $UEFI -eq 1 && $PORTABLE_INSTALL -eq 0 ]]; then
+      local _esp=$(findmnt -no SOURCE "${MNT}/boot")
+      efibootmgr -q --create --disk "/dev/$(lsblk -dno PKNAME "$_esp")" \
+          --part "$(lsblk -dno PARTN "$_esp")" --label ArchBang \
+          --loader '\EFI\limine\BOOTX64.EFI' \
+        || print_warning "Could not add a firmware boot entry; relying on EFI/BOOT/BOOTX64.EFI."
+  fi
+
+  print_info "Limine installation and configuration complete."
   brief_pause
 }
 
@@ -1217,7 +1227,7 @@ welcome_screen(){
   echo -e "\t4. Configure timezone & mirrors"
   echo -e "\t5. Set locale & language"
   echo -e "\t6. Configure desktop keyboard layout"
-  echo -e "\t7. Install bootloader (GRUB)"
+  echo -e "\t7. Install bootloader (Limine)"
   echo -e "\t8. Set root password & create your user\n"
 
   echo -e "${BYellow}⚠ Important:${Reset}"
@@ -1228,7 +1238,7 @@ welcome_screen(){
   echo -e "\t• Installation typically takes 5-15 minutes"
   echo -e "\t• You can retry or skip steps if something fails"
   echo -e "\t• The live user 'live' will be renamed to your chosen username"
-  echo -e "\t• GRUB is the bootloader (installed automatically)\n"
+  echo -e "\t• Limine is the bootloader (installed automatically)\n"
 
   print_line
   read_input_text "Ready to begin?"

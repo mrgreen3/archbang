@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Refresh Limine's boot files after a limine upgrade. Installed by abinstall.
+set -eu
+share=/usr/share/limine
+
+if [[ -d /boot/EFI/limine ]]; then
+    install -m 644 "$share/BOOTX64.EFI" /boot/EFI/limine/BOOTX64.EFI
+    install -Dm 644 "$share/BOOTX64.EFI" /boot/EFI/BOOT/BOOTX64.EFI
+fi
+
+if [[ -f /boot/limine/limine-bios.sys ]]; then
+    install -m 644 "$share/limine-bios.sys" /boot/limine/limine-bios.sys
+    disk=/dev/$(lsblk -dno PKNAME "$(findmnt -no SOURCE /boot)")
+    # GPT needs the number of the BIOS boot partition, MBR does not
+    biosboot=$(lsblk -nro PARTN,PARTTYPE "$disk" |
+        awk 'tolower($2) == "21686148-6449-6e6f-744e-656564454649" { print $1; exit }')
+    limine bios-install "$disk" ${biosboot:+"$biosboot"}
+fi

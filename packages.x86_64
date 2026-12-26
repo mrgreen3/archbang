@@ -106,9 +106,7 @@ xfsprogs
 f2fs-tools
 
 ## === BOOTLOADER & FIRMWARE ===
-grub
-os-prober
-syslinux
+limine
 efibootmgr
 intel-ucode
 amd-ucode

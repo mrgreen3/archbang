@@ -10,8 +10,8 @@ iso_application="ArchBang Live Iso"
 iso_version="$(date +%d%m%y)"
 install_dir="arch"
 buildmodes=("iso")
-bootmodes=('bios.syslinux'
-           'uefi.systemd-boot')
+bootmodes=('bios.limine'
+           'uefi.limine')
 arch="x86_64"
 pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
