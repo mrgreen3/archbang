@@ -1,19 +1,19 @@
 /* gtk-3.0 override — tints adw-gtk3-dark's named colours to match the
    ArchBang desktop palette (mango/foot), baked from the default wallpaper. */
 
-@define-color accent_color #fbba73;
-@define-color accent_bg_color #fbba73;
-@define-color accent_fg_color #492900;
-@define-color window_bg_color #19120c;
-@define-color window_fg_color #eee0d5;
-@define-color view_bg_color #251e17;
-@define-color view_fg_color #eee0d5;
-@define-color headerbar_bg_color #302921;
-@define-color headerbar_fg_color #eee0d5;
-@define-color popover_bg_color #302921;
-@define-color popover_fg_color #eee0d5;
+@define-color accent_color #b9c3ff;
+@define-color accent_bg_color #b9c3ff;
+@define-color accent_fg_color #212c61;
+@define-color window_bg_color #121318;
+@define-color window_fg_color #e3e1e9;
+@define-color view_bg_color #1f1f25;
+@define-color view_fg_color #e3e1e9;
+@define-color headerbar_bg_color #292a2f;
+@define-color headerbar_fg_color #e3e1e9;
+@define-color popover_bg_color #292a2f;
+@define-color popover_fg_color #e3e1e9;
 @define-color destructive_color #ffb4ab;
 @define-color destructive_bg_color #ffb4ab;
-@define-color success_color #fbba73;
-@define-color warning_color #e0c1a3;
+@define-color success_color #b9c3ff;
+@define-color warning_color #c3c5dd;
 @define-color error_color #ffb4ab;
