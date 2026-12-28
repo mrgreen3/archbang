@@ -153,6 +153,17 @@ otherwise.
 
 ---
 
+COPY TO RAM
+
+The live session runs from the boot media, to save RAM, so leave the USB
+stick plugged in until you shut down.
+
+If you have RAM to spare (more than 4 GB) and want a faster session, or want
+to remove the stick: at the boot menu press E on the ArchBang entry, change
+copytoram=n to copytoram=y, then boot. This applies to that boot only.
+
+---
+
 LIVE SESSION DISK SPACE
 
 If the live session runs out of space:
